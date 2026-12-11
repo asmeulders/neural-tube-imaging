@@ -1,0 +1,29 @@
+algorithm_config:
+  algorithm: n2v
+  loss: n2v
+  lr_scheduler:
+    name: ReduceLROnPlateau
+    parameters: {}
+  model:
+    architecture: UNet
+    conv_dims: 2
+    depth: 2
+    final_activation: None
+    in_channels: 1
+    independent_channels: true
+    n2v2: false
+    num_channels_init: 32
+    num_classes: 1
+    residual: false
+    use_batch_norm: true
+  monitor_metric: val_loss
+  n2v_config:
+    masked_pixel_percentage: 0.2
+    name: N2VManipulate
+    roi_size: 11
+    seed: 1393157855
+    strategy: uniform
+    struct_mask: null
+  optimizer:
+    name: Adam
+    parameters: {}

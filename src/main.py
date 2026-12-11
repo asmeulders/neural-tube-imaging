@@ -6,6 +6,7 @@ import re
 from PIL import Image
 import numpy as np
 import napari
+import skimage
 from skimage.io import imread
 
 from ultrack.utils.array import array_apply
@@ -14,14 +15,29 @@ from stardist.plot import render_label
 
 from CellposeModel import CellposeModel
 import OpenCV
+import cv2
 from Ultrack import Ultrack
+from Noise2Void import Noise2Void
 
-def get_imgs(dir, extension) -> list:
+def get_imgs(dir, extension) -> list[np.ndarray]:
     image_paths = sorted([
         p for p in Path(dir).iterdir() if p.suffix.lower() == extension
     ])
-
-    return [Image.open(p) for p in image_paths]
+    imgs = []
+    for p in image_paths:
+        arr = np.asarray(Image.open(p))
+        if arr.ndim == 2:
+            # already single-channel
+            imgs.append(arr)
+        elif arr.ndim == 3:
+            if arr.shape[2] == 4:
+                arr = cv2.cvtColor(arr, cv2.COLOR_RGBA2GRAY)
+            else:
+                arr = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+            imgs.append(arr)
+        else:
+            raise ValueError(f"Unexpected image shape {arr.shape} for {p}")
+    return imgs
 
 def natural_key(p):
     return [int(s) if s.isdigit() else s for s in re.split(r"(\d+)", p.name)]
@@ -30,7 +46,7 @@ def cellpose(data_dir):
     model = CellposeModel(path=os.path.join(data_dir, "neural_tube_data_raw_nucleusc1_membranec2"))
 
     imgs = get_imgs(model.folder, ".png")
-    img = np.asarray(imgs[1])
+    img = imgs[1]
 
     masks, flows, styles = model.eval_one(img=imgs[0])
 
@@ -53,7 +69,6 @@ def canny(data_dir):
 
 def ultrack(data_dir):
     model = Ultrack(os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
-    
     
     files = sorted(Path(model.folder).glob("*.png"))
     files = sorted(files, key=natural_key)
@@ -81,9 +96,25 @@ def ultrack(data_dir):
 def main():
     src_dir = os.path.dirname(os.path.abspath(__file__))
     project_dir = os.path.dirname(src_dir)
-    data_dir = os.path.join(project_dir, "data")
+    data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
 
-    ultrack(data_dir)
+    imgs = get_imgs(data_dir, ".png")
+    void_model = Noise2Void()
+    print(void_model.careamist.get_checkpoints())
+    # void_model.train(imgs)
+
+    # predictions, _ = void_model.predict(imgs)
+
+    # avg_psnr = 0
+    # for img, pred in zip(imgs, predictions):
+    #     avg_psnr += skimage.metrics.peak_signal_noise_ratio(img.astype(np.float32), pred, data_range=pred.max()-pred.min())
+    # avg_psnr /= len(imgs)
+    # print("Average PSNR:", avg_psnr)
+
+    # viewer = napari.Viewer()
+    # viewer.add_image(np.stack([im.squeeze() for im in imgs]), name="noisy input")
+    # viewer.add_image(np.stack([p.squeeze() for p in predictions]), name="denoised")
+    # napari.run()
 
 
 if __name__ == "__main__":
