@@ -21,7 +21,7 @@ algorithm_config:
     masked_pixel_percentage: 0.2
     name: N2VManipulate
     roi_size: 11
-    seed: 42037434
+    seed: 1393157855
     strategy: uniform
     struct_mask: null
   optimizer:

@@ -19,7 +19,10 @@ class Noise2Void:
         # instantiate a careamist
         if os.path.isfile("noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt"):
             print("load")
-            self.careamist = CAREamist(checkpoint_path="noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt")
+            self.careamist = CAREamist(
+                checkpoint_path="noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt",
+                work_dir="noise2void_run",
+            )
         else:
             self.careamist = CAREamist(
                 self.config,
@@ -33,7 +36,6 @@ class Noise2Void:
     def predict(self, pred_data):
         # once trained, predict
         predictions, sources = self.careamist.predict(
-            pred_data=pred_data,
-            checkpoint="last",
+            pred_data=pred_data
         )
         return predictions, sources

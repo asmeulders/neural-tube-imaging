@@ -6,7 +6,6 @@ import re
 from PIL import Image
 import numpy as np
 import napari
-import skimage
 from skimage.io import imread
 
 from ultrack.utils.array import array_apply
@@ -17,7 +16,8 @@ from CellposeModel import CellposeModel
 import OpenCV
 import cv2
 from Ultrack import Ultrack
-from Noise2Void import Noise2Void
+
+from preprocessing import denoise
 
 def get_imgs(dir, extension) -> list[np.ndarray]:
     image_paths = sorted([
@@ -99,22 +99,9 @@ def main():
     data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
 
     imgs = get_imgs(data_dir, ".png")
-    void_model = Noise2Void()
-    print(void_model.careamist.get_checkpoints())
-    # void_model.train(imgs)
 
-    # predictions, _ = void_model.predict(imgs)
-
-    # avg_psnr = 0
-    # for img, pred in zip(imgs, predictions):
-    #     avg_psnr += skimage.metrics.peak_signal_noise_ratio(img.astype(np.float32), pred, data_range=pred.max()-pred.min())
-    # avg_psnr /= len(imgs)
-    # print("Average PSNR:", avg_psnr)
-
-    # viewer = napari.Viewer()
-    # viewer.add_image(np.stack([im.squeeze() for im in imgs]), name="noisy input")
-    # viewer.add_image(np.stack([p.squeeze() for p in predictions]), name="denoised")
-    # napari.run()
+    denoise(imgs)
+    
 
 
 if __name__ == "__main__":
