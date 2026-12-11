@@ -21,6 +21,8 @@ def denoise(imgs, display=False):
         viewer.add_image(diff, name="difference", colormap="turbo", contrast_limits=[-30, 30])
         napari.run()
 
+    return predictions
+
 def evaluate_psnr(imgs, predictions):
     avg_psnr = 0
     for img, pred in zip(imgs, predictions):

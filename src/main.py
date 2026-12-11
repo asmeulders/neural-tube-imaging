@@ -17,12 +17,12 @@ import OpenCV
 import cv2
 from Ultrack import Ultrack
 
-from preprocessing import denoise
+from preprocessing import denoise, evaluate_psnr
 
 def get_imgs(dir, extension) -> list[np.ndarray]:
     image_paths = sorted([
         p for p in Path(dir).iterdir() if p.suffix.lower() == extension
-    ])
+    ], key=natural_key)
     imgs = []
     for p in image_paths:
         arr = np.asarray(Image.open(p))
@@ -93,6 +93,26 @@ def ultrack(data_dir):
     )
     napari.run()
 
+def track_cells(images, masks, dir):
+    """images: list of (H, W) denoised frames; masks: list of (H, W) label arrays, in time order."""
+    stack = np.stack([np.squeeze(im) for im in images])
+    labels = np.stack(masks).astype(np.int32)   # shape (T, Y, X)
+
+    tracker = Ultrack(dir)
+    tracks_df, graph, tracked_labels = tracker.track(labels)
+
+    viewer = napari.Viewer()
+    lo, hi = np.percentile(stack, (1, 99.8))
+    viewer.add_image(stack, name="denoised", contrast_limits=(lo, hi))
+    viewer.add_labels(labels, name="cellpose (per-frame IDs)")
+    viewer.add_labels(tracked_labels, name="tracked (consistent IDs)")
+    viewer.add_tracks(
+        tracks_df[["track_id", "t", "y", "x"]].to_numpy(),
+        graph=graph,
+        name="tracks",
+    )
+    napari.run()
+
 def main():
     src_dir = os.path.dirname(os.path.abspath(__file__))
     project_dir = os.path.dirname(src_dir)
@@ -100,9 +120,16 @@ def main():
 
     imgs = get_imgs(data_dir, ".png")
 
-    denoise(imgs)
+    # denoise(imgs, display=True)
+
+    denoised = [np.squeeze(d) for d in denoise(imgs)]
+
+    cpsam = CellposeModel()
+    masks, flows, styles = cpsam.eval(denoised)
+    np.save("masks.npy", np.stack(masks))
+    masks = np.load("masks.npy")
+
+    track_cells(denoised, masks, os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
-
-
 if __name__ == "__main__":
     main()

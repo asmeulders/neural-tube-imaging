@@ -1,7 +1,5 @@
 import numpy as np
-import matplotlib.pyplot as plt
-from cellpose import models, io
-from cellpose.io import imread
+from cellpose import models
 
 class CellposeModel:
     def __init__(self, path="", gpu=True):
@@ -14,7 +12,12 @@ class CellposeModel:
     def eval(self, imgs):
         # Converts to nparray to avoid inputting PNG directly
         imgs = [np.asarray(img) for img in imgs]
-        return self.model.eval(imgs)
+        masks, flows, styles = self.model.eval(
+            imgs,
+            flow_threshold=0.4,
+            cellprob_threshold=0.0,
+        )
+        return masks, flows, styles
 
     def eval_one(self, img):
         imgs = [np.asarray(img)]
