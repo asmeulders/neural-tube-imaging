@@ -5,6 +5,7 @@ import os
 import re
 from PIL import Image
 import numpy as np
+import cv2
 import napari
 from skimage.io import imread
 
@@ -14,9 +15,9 @@ from stardist.plot import render_label
 
 from CellposeModel import CellposeModel
 import OpenCV
-import cv2
-from Ultrack import Ultrack
 
+from Ultrack import Ultrack
+from Noise2Void import Noise2Void
 from preprocessing import denoise, evaluate_psnr
 
 def get_imgs(dir, extension) -> list[np.ndarray]:
@@ -26,17 +27,9 @@ def get_imgs(dir, extension) -> list[np.ndarray]:
     imgs = []
     for p in image_paths:
         arr = np.asarray(Image.open(p))
-        if arr.ndim == 2:
-            # already single-channel
-            imgs.append(arr)
-        elif arr.ndim == 3:
-            if arr.shape[2] == 4:
-                arr = cv2.cvtColor(arr, cv2.COLOR_RGBA2GRAY)
-            else:
-                arr = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
-            imgs.append(arr)
-        else:
-            raise ValueError(f"Unexpected image shape {arr.shape} for {p}")
+        assert arr.ndim == 2, f"unexpected image dimension. was {arr.ndim}"
+        imgs.append(arr)
+            
     return imgs
 
 def natural_key(p):
@@ -116,13 +109,20 @@ def track_cells(images, masks, dir):
 def main():
     src_dir = os.path.dirname(os.path.abspath(__file__))
     project_dir = os.path.dirname(src_dir)
-    data = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
+    data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
+    save_path = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
 
     # imgs = get_imgs(data_dir, ".png")
 
-    # denoise(imgs)
+    # n2v_model = Noise2Void()
+    # n2v_model.train(imgs)
 
-    denoised = np.load(data)
+    # denoised = denoise(imgs)
+    # data = np.array(denoised)
+
+    data = np.load(save_path)
+
+    OpenCV.laplace(data[0])
 
     # cpsam = CellposeModel()
     # masks, flows, styles = cpsam.eval(denoised)

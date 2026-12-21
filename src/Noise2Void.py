@@ -4,7 +4,7 @@ from careamics.config import create_n2v_config
 import os
 
 class Noise2Void:
-    def __init__(self):
+    def __init__(self, load=True):
         # creates a configuration
         self.config = create_n2v_config(
             experiment_name="n2v_training",
@@ -17,8 +17,7 @@ class Noise2Void:
         )
 
         # instantiate a careamist
-        if os.path.isfile("noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt"):
-            print("load")
+        if os.path.isfile("noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt") and load:
             self.careamist = CAREamist(
                 checkpoint_path="noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt",
                 work_dir="noise2void_run",
