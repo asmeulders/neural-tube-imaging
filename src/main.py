@@ -116,20 +116,20 @@ def track_cells(images, masks, dir):
 def main():
     src_dir = os.path.dirname(os.path.abspath(__file__))
     project_dir = os.path.dirname(src_dir)
-    data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
+    data = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
 
-    imgs = get_imgs(data_dir, ".png")
+    # imgs = get_imgs(data_dir, ".png")
 
-    # denoise(imgs, display=True)
+    # denoise(imgs)
 
-    denoised = [np.squeeze(d) for d in denoise(imgs)]
+    denoised = np.load(data)
 
-    cpsam = CellposeModel()
-    masks, flows, styles = cpsam.eval(denoised)
-    np.save("masks.npy", np.stack(masks))
-    masks = np.load("masks.npy")
+    # cpsam = CellposeModel()
+    # masks, flows, styles = cpsam.eval(denoised)
+    # np.save("masks.npy", np.stack(masks))
+    # masks = np.load("masks.npy")
 
-    track_cells(denoised, masks, os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
+    # track_cells(denoised, masks, os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
 if __name__ == "__main__":
     main()
