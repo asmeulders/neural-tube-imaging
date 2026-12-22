@@ -122,21 +122,31 @@ def main():
     # data = np.array(denoised)
 
     data = np.load(save_path)
-    img = data[0]
 
-    labels = classical.watershed(img) # fills in valleys with water
+    lo, hi = np.percentile(data, (1, 99.5))
 
-    overlay = skimage.segmentation.mark_boundaries(img, labels, color=(1, 0, 0), mode="inner") # gets contour
+    rescaled_data  = skimage.exposure.rescale_intensity(data, in_range=(lo, hi)) # may need to split up for long videos
 
-    fig, ax = plt.subplots(1, 2, figsize=(14, 7), sharex=True, sharey=True)
-    ax[0].imshow(img, cmap="gray")
-    ax[0].set_title("original")
-    ax[1].imshow(overlay, interpolation="nearest")
-    ax[1].set_title(f"{len(np.unique(labels[labels > 0]))} cells")
-    for a in ax:
-        a.axis("off")
-    plt.tight_layout()
-    plt.show()
+    labels = []
+    for frame in rescaled_data:
+        frame_label = classical.watershed(frame)
+        labels.append(frame_label)
+
+    labels = np.array(labels)
+    tracker = Ultrack()
+    tracks_df, graph, tracked_labels = tracker.track(labels)
+
+
+    viewer = napari.Viewer()
+    viewer.add_image(rescaled_data, name="denoised")
+    viewer.add_labels(labels, name="cellpose (per-frame IDs)")
+    viewer.add_labels(tracked_labels, name="tracked (consistent IDs)")
+    viewer.add_tracks(
+        tracks_df[["track_id", "t", "y", "x"]].to_numpy(),
+        graph=graph,
+        name="tracks",
+    )
+    napari.run()
 
 
     # edged = classical.canny(img)

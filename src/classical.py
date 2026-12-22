@@ -26,7 +26,7 @@ def watershed(img, h=0.05, min_size=20):
     
     # gives us the mask of the cell mass
     mask = img > 0.5 * filters.threshold_otsu(img) # get threshold value, creates a mask of the foreground and the background
-    mask = morphology.binary_closing(mask, morphology.disk(3)) # close dark gaps between bright features
+    mask = morphology.closing(mask, morphology.disk(3)) # close dark gaps between bright features
     mask = ndi.binary_fill_holes(mask) # fills holes on inside
 
     # gives us the labeling

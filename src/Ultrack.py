@@ -19,7 +19,7 @@ class Ultrack:
         self.config.tracking_config.division_weight = -0.1
 
     def track(self, labels, overwrite=True):
-        foreground, contours = labels_to_contours(labels, sigma=2.0)
+        foreground, contours = labels_to_contours(labels, sigma=1.0) # sigma is smoothing parameter
         track(foreground=foreground, contours=contours, config=self.config, overwrite=overwrite)
 
         tracks_df, graph = to_tracks_layer(self.config)
