@@ -7,6 +7,7 @@ from PIL import Image
 import numpy as np
 import cv2
 import napari
+import skimage
 from skimage.io import imread
 
 from ultrack.utils.array import array_apply
@@ -14,7 +15,7 @@ from napari.utils.notebook_display import nbscreenshot
 from stardist.plot import render_label
 
 from CellposeModel import CellposeModel
-import OpenCV
+import classical
 
 from Ultrack import Ultrack
 from Noise2Void import Noise2Void
@@ -55,7 +56,7 @@ def canny(data_dir):
     imgs = get_imgs(dir, ".png")
     img = np.asarray(imgs[1])
     
-    edge = OpenCV.canny(img=img)
+    edge = classical.canny(img=img)
 
     plt.imshow(edge, cmap="gray")
     plt.show()
@@ -121,8 +122,31 @@ def main():
     # data = np.array(denoised)
 
     data = np.load(save_path)
+    img = data[0]
 
-    OpenCV.laplace(data[0])
+    labels = classical.watershed(img) # fills in valleys with water
+
+    overlay = skimage.segmentation.mark_boundaries(img, labels, color=(1, 0, 0), mode="inner") # gets contour
+
+    fig, ax = plt.subplots(1, 2, figsize=(14, 7), sharex=True, sharey=True)
+    ax[0].imshow(img, cmap="gray")
+    ax[0].set_title("original")
+    ax[1].imshow(overlay, interpolation="nearest")
+    ax[1].set_title(f"{len(np.unique(labels[labels > 0]))} cells")
+    for a in ax:
+        a.axis("off")
+    plt.tight_layout()
+    plt.show()
+
+
+    # edged = classical.canny(img)
+
+    # contours, hierarchy = cv2.findContours(edged, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
+    # cv2.drawContours(img, contours, -1, (255,0,0), 1)
+    # plt.imshow(img)
+    # plt.show()
+    
 
     # cpsam = CellposeModel()
     # masks, flows, styles = cpsam.eval(denoised)
