@@ -22,6 +22,7 @@ def watershed(img, h=0.05, min_size=20):
     lo, hi = np.percentile(img, (1, 99.5)) # lose detail in extremes but prevents an outlier from messing up our scaling
     img = np.clip((img - lo) / (hi - lo + 1e-8), 0, 1) # makes sure we dont go outside of value bounds
                                                         # also makes even across different images since values may have different meanings in the context of other intensity environments
+                                                        # dont divide by zero
     
     # gives us the mask of the cell mass
     mask = img > 0.5 * filters.threshold_otsu(img) # get threshold value, creates a mask of the foreground and the background
