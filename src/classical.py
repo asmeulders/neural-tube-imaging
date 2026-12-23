@@ -14,7 +14,7 @@ def canny(img: np.ndarray, lower=50, upper=150):
     img8 = cv.normalize(img, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
     return cv.Canny(img8, lower, upper)
 
-def watershed(img, h=0.05, min_size=20):
+def watershed(img, h=0.05, max_size=20, otsu_threshold=0.5):
     # for now passing in one image
     # should already be denoised
     img = np.squeeze(img).astype(np.float32) # range from 0 to 1, removes excess dimensions
@@ -25,14 +25,15 @@ def watershed(img, h=0.05, min_size=20):
                                                         # dont divide by zero
     
     # gives us the mask of the cell mass
-    mask = img > 0.5 * filters.threshold_otsu(img) # get threshold value, creates a mask of the foreground and the background
+    mask = img > otsu_threshold * filters.threshold_otsu(img) # get threshold value, creates a mask of the foreground and the background
     mask = morphology.closing(mask, morphology.disk(3)) # close dark gaps between bright features
     mask = ndi.binary_fill_holes(mask) # fills holes on inside
 
     # gives us the labeling
-    markers = measure.label(morphology.h_minima(img, h)) # finds the valleys we want and laels them
+    markers = measure.label(morphology.h_minima(img, h)) # finds the valleys we want and labels them
+                                                            # getting number of labels doesnt help here because we do more processing later on that removes some small objects
     labels = segmentation.watershed(img, markers, mask=mask) # performs watershed
-    return morphology.remove_small_objects(labels, min_size) # removes small objects (prevents some over division)
+    return morphology.remove_small_objects(labels, max_size=max_size) # removes small objects (prevents some over division)
 
 
 def laplace(img):
