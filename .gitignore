@@ -6,6 +6,7 @@ demo_images/
 neural_tube_data_raw/
 outputs/
 ultrack_run/*
+scribbles/*
 
 ### DEFAULT IGNORES
 
