@@ -135,7 +135,7 @@ def main():
 
     props = skimage.measure.regionprops_table(frame, properties=("label", "area", "eccentricity", "solidity", "orientation", "perimeter"))
     region_ids = props["label"]
-    X = np.column_stack([props["area"], props["orientation"]])
+    X = np.column_stack([props["area"], props["orientation"], props["eccentricity"], props["solidity"], props["perimeter"]])
 
     X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-12) # standardize so area doesnt dominate (everything on a 0 to 1 scale)
     clusters = KMeans(n_clusters=2, random_state=0, n_init='auto').fit_predict(X)
