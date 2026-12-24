@@ -7,7 +7,10 @@ from PIL import Image
 import numpy as np
 import cv2
 import napari
+from scipy.ndimage import binary_fill_holes
 import skimage
+from skimage.measure import label, regionprops
+from skimage.morphology import closing, opening, disk
 from skimage.io import imread
 from sklearn.cluster import KMeans
 
@@ -134,11 +137,27 @@ def main():
     frame = classical.watershed(rescaled_data[0], h=0.05, max_size=20, otsu_threshold=1)
 
     props = skimage.measure.regionprops_table(frame, properties=("label", "area", "eccentricity", "solidity", "orientation", "perimeter"))
+
+    # names = ["area", "eccentricity", "solidity", "orientation", "perimeter"]
+
+    # fig, axs = plt.subplots(nrows=3, ncols=2, figsize=(10, 9))
+    # axs = axs.ravel()          # shape (3, 2) -> (6,)
+
+    # for ax, name in zip(axs, names):
+    #     ax.hist(props[name], bins=100, edgecolor="black")
+    #     ax.set_title(name)
+    #     ax.set_ylabel("Number of cells")
+
+    # axs[-1].axis("off")        # hide the unused sixth plot
+    # plt.tight_layout()
+    # plt.show()
+
+
     region_ids = props["label"]
-    X = np.column_stack([props["area"], props["orientation"], props["eccentricity"], props["solidity"], props["perimeter"]])
+    X = np.column_stack([props["orientation"], props["area"]])
 
     X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-12) # standardize so area doesnt dominate (everything on a 0 to 1 scale)
-    clusters = KMeans(n_clusters=2, random_state=0, n_init='auto').fit_predict(X)
+    clusters = KMeans(n_clusters=7, random_state=0, n_init='auto').fit_predict(X)
 
     lut = np.zeros(frame.max() + 1, dtype=int)
     lut[region_ids] = clusters
@@ -147,13 +166,43 @@ def main():
 
 
     # 3. Lookup table: region label -> cluster + 1 (0 stays background)
-    # lut = np.zeros(frame.max() + 1, dtype=int)
-    # lut[region_ids] = clusters + 1
-    # cluster_img = lut[frame]
+    lut = np.zeros(frame.max() + 1, dtype=int)
+    lut[region_ids] = clusters + 1
+    cluster_img = lut[frame]
+
+    # fig, axs = plt.subplots(nrows=3, ncols=3, figsize=(10, 9))
+    # axs = axs.ravel()
+    # for i, ax in enumerate(axs):
+    #     ax.imshow(cluster_img == i)
+    
+    # plt.tight_layout()
+    # plt.show()
+
+    center_ids = [2, 7]          # replace with your center clusters
+    rough = np.isin(cluster_img, center_ids)
+
+    # solidify into a band, then keep the largest blob
+    band = closing(rough, disk(12))
+    band = binary_fill_holes(band)
+    band = opening(band, disk(10))  # cuts off stray outer cells
+    blobs = label(band)
+    band = blobs == np.bincount(blobs.ravel())[1:].argmax() + 1
+
+    # classify each whole cell by where its centroid falls
+    center_cells = [r.label for r in regionprops(frame)
+                    if band[tuple(map(int, r.centroid))]]
+    center = np.where(np.isin(frame, center_cells), frame, 0)
+    outer = np.where(band | (frame == 0), 0, frame)
+    outer[np.isin(frame, center_cells)] = 0
+
+    plt.imshow(center)
+    plt.show()
+    plt.imshow(outer)
+    plt.show()
 
     # 4. Color and overlay
     # overlay = skimage.color.label2rgb(cluster_img, image=rescaled_data[0], bg_label=0, alpha=0.4,
-    #                     colors=["red", "green", "blue"])
+    #                     colors=["red", "green", "blue", "orange", "pink", "purple", "yellow", "white", "gray", "cyan"])
 
     # plt.imshow(overlay)
     # plt.axis("off")
