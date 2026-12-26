@@ -1,10 +1,10 @@
 from careamics.careamist import CAREamist
 from careamics.config import create_n2v_config
 
-import os
+from pathlib import Path
 
 class Noise2Void:
-    def __init__(self, load=True):
+    def __init__(self, path=Path(""), load=True):
         # creates a configuration
         self.config = create_n2v_config(
             experiment_name="n2v_training",
@@ -17,15 +17,15 @@ class Noise2Void:
         )
 
         # instantiate a careamist
-        if os.path.isfile("noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt") and load:
+        if Path("noise2void_run", "checkpoints", "n2v_training_0", "n2v_training_last.ckpt").is_file() and load:
             self.careamist = CAREamist(
-                checkpoint_path="noise2void_run/checkpoints/n2v_training_0/n2v_training_last.ckpt",
-                work_dir="noise2void_run",
+                checkpoint_path=Path(path, "noise2void_run", "checkpoints", "n2v_training_0", "n2v_training_last.ckpt"),
+                work_dir=Path(path, "noise2void_run"),
             )
         else:
             self.careamist = CAREamist(
                 self.config,
-                work_dir="noise2void_run",
+                work_dir=Path(path, "noise2void_run"),
             ) # can mask out zero regions with filtering_mask
 
     def train(self, train_data):
