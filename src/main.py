@@ -1,11 +1,8 @@
 import matplotlib.pyplot as plt
-from cellpose import plot
 from pathlib import Path
-import os
 import re
 from PIL import Image
 import numpy as np
-import cv2
 import napari
 from scipy.ndimage import binary_fill_holes
 import skimage
@@ -13,9 +10,6 @@ from skimage.measure import label, regionprops
 from skimage.morphology import closing, opening, disk
 from skimage.io import imread
 from sklearn.cluster import KMeans
-
-import pandas as pd
-import tifffile
 
 from ultrack.utils.array import array_apply
 from napari.utils.notebook_display import nbscreenshot
@@ -44,7 +38,7 @@ def natural_key(p):
     return [int(s) if s.isdigit() else s for s in re.split(r"(\d+)", p.name)]
 
 def cellpose(data_dir):
-    model = CellposeModel(path=os.path.join(data_dir, "neural_tube_data_raw_nucleusc1_membranec2"))
+    model = CellposeModel(path=Path(data_dir, "neural_tube_data_raw_nucleusc1_membranec2"))
 
     imgs = get_imgs(model.folder, ".png")
     img = imgs[1]
@@ -58,7 +52,7 @@ def cellpose(data_dir):
 
 
 def canny(data_dir):
-    dir = os.path.join(data_dir, "neural_tube_data_raw_nucleusc1_membranec2")
+    dir = Path(data_dir, "neural_tube_data_raw_nucleusc1_membranec2")
 
     imgs = get_imgs(dir, ".png")
     img = np.asarray(imgs[1])
@@ -69,7 +63,7 @@ def canny(data_dir):
     plt.show()
 
 def ultrack(data_dir):
-    model = Ultrack(os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
+    model = Ultrack(Path(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
     files = sorted(Path(model.folder).glob("*.png"))
     files = sorted(files, key=natural_key)
@@ -115,10 +109,9 @@ def track_cells(images, masks, dir):
     napari.run()
 
 def main():
-    src_dir = os.path.dirname(os.path.abspath(__file__))
-    project_dir = os.path.dirname(src_dir)
-    data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
-    save_path = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
+    project_dir = Path.cwd()
+    data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
+    save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
 
     # imgs = get_imgs(data_dir, ".png")
 
@@ -218,25 +211,25 @@ def main():
     # tracker = Ultrack()
     # tracks_df, graph, tracked_labels = tracker.track(labels)
 
-    # tracks_dir = os.path.join(project_dir, "outputs", "tracks")
+    # tracks_dir = project_dir / "outputs" / "tracks"
 
-    # tracks_df = pd.read_csv(os.path.join(tracks_dir, "tracks.csv"))
-    # edges = pd.read_csv(os.path.join(tracks_dir, "tracks_graph.csv"))
+    # tracks_df = pd.read_csv(Path(tracks_dir, "tracks.csv"))
+    # edges = pd.read_csv(Path(tracks_dir, "tracks_graph.csv"))
 
     # graph = {
     #     int(child): group["parent_id"].astype(int).tolist()
     #     for child, group in edges.groupby("track_id")
     # }
 
-    # denoised = tifffile.imread(os.path.join(tracks_dir, "denoised.tif"))
-    # labels = tifffile.imread(os.path.join(tracks_dir, "cellpose_(per-frame_IDs).tif"))
+    # denoised = tifffile.imread(Path(tracks_dir, "denoised.tif"))
+    # labels = tifffile.imread(Path(tracks_dir, "cellpose_(per-frame_IDs).tif"))
     # labels = np.array(labels)
     # for px in labels[0]:
     #     if not np.all(np.zeros(len(px)) == px):
     #         print(px)
 
 
-    # tracked_labels = tifffile.imread(os.path.join(tracks_dir, "tracked_(consistent_IDs).tif"))
+    # tracked_labels = tifffile.imread(Path(tracks_dir, "tracked_(consistent_IDs).tif"))
 
     # viewer = napari.Viewer()
     # viewer.add_image(denoised, name="denoised")
@@ -264,7 +257,7 @@ def main():
     # np.save("masks.npy", np.stack(masks))
     # masks = np.load("masks.npy")
 
-    # track_cells(denoised, masks, os.path.join(data_dir, 'neural_tube_data_raw', 'nucleus'))
+    # track_cells(denoised, masks, Path(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
 if __name__ == "__main__":
     main()

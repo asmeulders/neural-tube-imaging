@@ -1,13 +1,12 @@
-import os
+from pathlib import Path
 import napari
 import numpy as np
 from functools import partial
 from skimage import future, feature
 from sklearn.ensemble import RandomForestClassifier
 
-curr_dir = os.path.dirname(os.path.abspath(__file__))
-project_dir = os.path.dirname(curr_dir)
-data_path = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
+project_dir = Path.cwd()
+data_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
 data = np.load(data_path)
 image = data[29]
 image = np.array(image)

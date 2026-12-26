@@ -1,12 +1,13 @@
 import numpy as np
+from pathlib import Path
 from cellpose import models
 
 class CellposeModel:
-    def __init__(self, path="", gpu=True):
+    def __init__(self, path=Path(""), gpu=True):
         self.model = models.CellposeModel(gpu=gpu)
         self.folder = path
 
-    def set_folder(self, path):
+    def set_folder(self, path: Path):
         self.folder = path
 
     def eval(self, imgs):

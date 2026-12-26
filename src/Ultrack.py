@@ -1,17 +1,14 @@
-import napari
-import numpy as np
+from pathlib import Path
 from ultrack import MainConfig, track, to_tracks_layer, tracks_to_zarr
-from stardist.models import StarDist2D
 
-from csbdeep.utils import normalize
 from ultrack.utils import labels_to_contours
 
 class Ultrack:
-    def __init__(self, folder=""):
+    def __init__(self, folder=Path("")):
         # greyscale images
         self.folder = folder
         self.config = MainConfig()
-        self.config.data_config.working_dir = "./ultrack_run"
+        self.config.data_config.working_dir = folder / "ultrack_run"
         self.config.segmentation_config.min_area = 50          # px, adjust to your nuclei
         self.config.linking_config.max_distance = 30           # px per frame, max expected movement
         self.config.tracking_config.disappear_weight = -1.0    # tune these for your data

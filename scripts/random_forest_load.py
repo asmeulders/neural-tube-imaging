@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 import napari
 import numpy as np
@@ -8,10 +7,9 @@ from skimage import future, feature
 from sklearn.ensemble import RandomForestClassifier
 from skimage.morphology import remove_small_objects, disk, opening, closing
 
-curr_dir = os.path.dirname(os.path.abspath(__file__))
-project_dir = os.path.dirname(curr_dir)
-data_path = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
-scribble_paths = sorted(Path(os.path.join(project_dir, "scribbles")).glob("*.npy"))
+project_dir = Path.cwd()
+data_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
+scribble_paths = sorted(Path(project_dir, "scribbles").glob("*.npy"))
 data = np.load(data_path)
 masks = [np.load(s) for s in scribble_paths]
 
@@ -31,8 +29,6 @@ for path, m in zip(scribble_paths, masks):
     X.append(f[m > 0])
     y.append(m[m > 0])
 clf.fit(np.concatenate(X), np.concatenate(y))
-
-out_dir = os.path.dirname(data_path)
 
 def predict(frame):
     footprint = disk(10)
@@ -55,8 +51,8 @@ preds = np.stack([predict(frame) for frame in data]).astype(np.uint8)
 result = data.copy()
 result[preds == 1] = 0
 
-np.save(os.path.join(out_dir, "predictions.npy"), preds)
-np.save(os.path.join(out_dir, "masked.npy"), result)
+np.save(Path(data_path, "predictions.npy"), preds)
+np.save(Path(data_path, "masked.npy"), result)
 
 viewer = napari.Viewer()
 viewer.add_image(data, name="images")

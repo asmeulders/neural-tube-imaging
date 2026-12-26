@@ -1,4 +1,4 @@
-import os, sys
+import sys
 import napari
 import numpy as np
 from scipy.spatial import cKDTree
@@ -10,10 +10,9 @@ sys.path.insert(0, "src")
 from classical import watershed
 
 # image = one 2D slice, out = its watershed labels
-src_dir = os.path.dirname(os.path.abspath(__file__))
-project_dir = os.path.dirname(src_dir)
-data_dir = os.path.join(project_dir, "data", "neural_tube_data_raw", "membrane")
-save_path = os.path.join(project_dir, "data", "neural_tube_data", "denoised.npy")
+project_dir = Path.cwd()
+data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
+save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
 
 data = np.load(save_path)
 image = data[29]
