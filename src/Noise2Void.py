@@ -17,7 +17,7 @@ class Noise2Void:
         )
 
         # instantiate a careamist
-        if Path("noise2void_run", "checkpoints", "n2v_training_0", "n2v_training_last.ckpt").is_file() and load:
+        if Path(path, "noise2void_run", "checkpoints", "n2v_training_0", "n2v_training_last.ckpt").is_file() and load:
             self.careamist = CAREamist(
                 checkpoint_path=Path(path, "noise2void_run", "checkpoints", "n2v_training_0", "n2v_training_last.ckpt"),
                 work_dir=Path(path, "noise2void_run"),

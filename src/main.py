@@ -1,7 +1,5 @@
 import matplotlib.pyplot as plt
 from pathlib import Path
-import re
-from PIL import Image
 import numpy as np
 import napari
 from scipy.ndimage import binary_fill_holes
@@ -17,25 +15,13 @@ from stardist.plot import render_label
 
 from CellposeModel import CellposeModel
 import classical
+from cellpose import plot
 
 from Ultrack import Ultrack
 from Noise2Void import Noise2Void
 from preprocessing import denoise, evaluate_psnr
+from utils.image_utils import get_imgs
 
-def get_imgs(dir, extension) -> list[np.ndarray]:
-    image_paths = sorted([
-        p for p in Path(dir).iterdir() if p.suffix.lower() == extension
-    ], key=natural_key)
-    imgs = []
-    for p in image_paths:
-        arr = np.asarray(Image.open(p))
-        assert arr.ndim == 2, f"unexpected image dimension. was {arr.ndim}"
-        imgs.append(arr)
-            
-    return imgs
-
-def natural_key(p):
-    return [int(s) if s.isdigit() else s for s in re.split(r"(\d+)", p.name)]
 
 def cellpose(data_dir):
     model = CellposeModel(path=Path(data_dir, "neural_tube_data_raw_nucleusc1_membranec2"))
@@ -112,14 +98,6 @@ def main():
     project_dir = Path.cwd()
     data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
     save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
-
-    # imgs = get_imgs(data_dir, ".png")
-
-    # n2v_model = Noise2Void()
-    # n2v_model.train(imgs)
-
-    # denoised = denoise(imgs)
-    # data = np.array(denoised)
 
     data = np.load(save_path)
 
