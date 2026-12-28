@@ -16,7 +16,7 @@ def main():
     if "-d" in args:
         display = True
 
-    project_dir = Path.cwd()
+    project_dir = Path(__file__).resolve().parent.parent
     data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
     
     imgs = get_imgs(data_dir, ".png")

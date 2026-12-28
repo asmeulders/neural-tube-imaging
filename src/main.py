@@ -37,17 +37,6 @@ def cellpose(data_dir):
     plt.show()
 
 
-def canny(data_dir):
-    dir = Path(data_dir, "neural_tube_data_raw_nucleusc1_membranec2")
-
-    imgs = get_imgs(dir, ".png")
-    img = np.asarray(imgs[1])
-    
-    edge = classical.canny(img=img)
-
-    plt.imshow(edge, cmap="gray")
-    plt.show()
-
 def ultrack(data_dir):
     model = Ultrack(Path(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
@@ -95,34 +84,11 @@ def track_cells(images, masks, dir):
     napari.run()
 
 def main():
-    project_dir = Path.cwd()
+    project_dir = Path(__file__).resolve().parent.parent
     data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
     save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
 
-    data = np.load(save_path)
-
-    lo, hi = np.percentile(data, (1, 99.5))
-
-    rescaled_data  = skimage.exposure.rescale_intensity(data, in_range=(lo, hi)) # may need to split up for long videos
-
-    frame = classical.watershed(rescaled_data[0], h=0.05, max_size=20, otsu_threshold=1)
-
     props = skimage.measure.regionprops_table(frame, properties=("label", "area", "eccentricity", "solidity", "orientation", "perimeter"))
-
-    # names = ["area", "eccentricity", "solidity", "orientation", "perimeter"]
-
-    # fig, axs = plt.subplots(nrows=3, ncols=2, figsize=(10, 9))
-    # axs = axs.ravel()          # shape (3, 2) -> (6,)
-
-    # for ax, name in zip(axs, names):
-    #     ax.hist(props[name], bins=100, edgecolor="black")
-    #     ax.set_title(name)
-    #     ax.set_ylabel("Number of cells")
-
-    # axs[-1].axis("off")        # hide the unused sixth plot
-    # plt.tight_layout()
-    # plt.show()
-
 
     region_ids = props["label"]
     X = np.column_stack([props["orientation"], props["area"]])
@@ -141,49 +107,7 @@ def main():
     lut[region_ids] = clusters + 1
     cluster_img = lut[frame]
 
-    # fig, axs = plt.subplots(nrows=3, ncols=3, figsize=(10, 9))
-    # axs = axs.ravel()
-    # for i, ax in enumerate(axs):
-    #     ax.imshow(cluster_img == i)
-    
-    # plt.tight_layout()
-    # plt.show()
 
-    center_ids = [2, 7]          # replace with your center clusters
-    rough = np.isin(cluster_img, center_ids)
-
-    # solidify into a band, then keep the largest blob
-    band = closing(rough, disk(12))
-    band = binary_fill_holes(band)
-    band = opening(band, disk(10))  # cuts off stray outer cells
-    blobs = label(band)
-    band = blobs == np.bincount(blobs.ravel())[1:].argmax() + 1
-
-    # classify each whole cell by where its centroid falls
-    center_cells = [r.label for r in regionprops(frame)
-                    if band[tuple(map(int, r.centroid))]]
-    center = np.where(np.isin(frame, center_cells), frame, 0)
-    outer = np.where(band | (frame == 0), 0, frame)
-    outer[np.isin(frame, center_cells)] = 0
-
-    plt.imshow(center)
-    plt.show()
-    plt.imshow(outer)
-    plt.show()
-
-    # 4. Color and overlay
-    # overlay = skimage.color.label2rgb(cluster_img, image=rescaled_data[0], bg_label=0, alpha=0.4,
-    #                     colors=["red", "green", "blue", "orange", "pink", "purple", "yellow", "white", "gray", "cyan"])
-
-    # plt.imshow(overlay)
-    # plt.axis("off")
-    # plt.show()
-
-
-    # labels = []
-    # for frame in rescaled_data:
-        # frame_label = classical.watershed(frame)
-    #     labels.append(frame_label)
 
     # labels = np.array(labels)
     # tracker = Ultrack()
@@ -219,15 +143,6 @@ def main():
     #     name="tracks",
     # )
     # napari.run()
-
-
-    # edged = classical.canny(img)
-
-    # contours, hierarchy = cv2.findContours(edged, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-
-    # cv2.drawContours(img, contours, -1, (255,0,0), 1)
-    # plt.imshow(img)
-    # plt.show()
     
 
     # cpsam = CellposeModel()

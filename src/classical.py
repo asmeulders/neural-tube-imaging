@@ -9,12 +9,11 @@ DISTANCE_TRANSFORM_THRESHOLD = 0.7
 DILATION_ITERATIONS = 3
 KERNEL_SIZE = 3
 
-
 def canny(img: np.ndarray, lower=50, upper=150):
     img8 = cv.normalize(img, None, 0, 255, cv.NORM_MINMAX).astype(np.uint8)
     return cv.Canny(img8, lower, upper)
 
-def watershed(img, h=0.05, max_size=20, otsu_threshold=0.5):
+def watershed(img, h=0.05, max_size=20, otsu_threshold=1.0):
     # for now passing in one image
     # should already be denoised
     img = np.squeeze(img).astype(np.float32) # range from 0 to 1, removes excess dimensions
