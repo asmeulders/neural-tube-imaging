@@ -18,7 +18,7 @@ class CellposeModel:
             flow_threshold=0.4,
             cellprob_threshold=0.0,
         )
-        return masks, flows, styles
+        return np.stack(masks), flows, styles
 
     def eval_one(self, img):
         imgs = [np.asarray(img)]

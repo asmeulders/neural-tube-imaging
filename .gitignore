@@ -4,6 +4,7 @@
 # Data
 demo_images/
 neural_tube_data_raw/
+neural_tube_data/
 outputs/
 ultrack_run/*
 scribbles/*

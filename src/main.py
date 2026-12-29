@@ -88,28 +88,7 @@ def main():
     data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
     save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
 
-    props = skimage.measure.regionprops_table(frame, properties=("label", "area", "eccentricity", "solidity", "orientation", "perimeter"))
 
-    region_ids = props["label"]
-    X = np.column_stack([props["orientation"], props["area"]])
-
-    X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-12) # standardize so area doesnt dominate (everything on a 0 to 1 scale)
-    clusters = KMeans(n_clusters=7, random_state=0, n_init='auto').fit_predict(X)
-
-    lut = np.zeros(frame.max() + 1, dtype=int)
-    lut[region_ids] = clusters
-    mask = lut[frame]
-    mask = skimage.morphology.closing(mask, skimage.morphology.disk(3)) # close dark gaps between bright features
-
-
-    # 3. Lookup table: region label -> cluster + 1 (0 stays background)
-    lut = np.zeros(frame.max() + 1, dtype=int)
-    lut[region_ids] = clusters + 1
-    cluster_img = lut[frame]
-
-
-
-    # labels = np.array(labels)
     # tracker = Ultrack()
     # tracks_df, graph, tracked_labels = tracker.track(labels)
 
@@ -143,14 +122,7 @@ def main():
     #     name="tracks",
     # )
     # napari.run()
-    
 
-    # cpsam = CellposeModel()
-    # masks, flows, styles = cpsam.eval(denoised)
-    # np.save("masks.npy", np.stack(masks))
-    # masks = np.load("masks.npy")
-
-    # track_cells(denoised, masks, Path(data_dir, 'neural_tube_data_raw', 'nucleus'))
     
 if __name__ == "__main__":
     main()

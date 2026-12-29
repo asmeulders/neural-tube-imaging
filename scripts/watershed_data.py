@@ -8,6 +8,14 @@ sys.path.insert(0, "src")
 from classical import watershed
 
 def main():
+    args = sys.argv[1:]
+    
+    save = display = False
+    if "-s" in args:
+        save = True
+    if "-d" in args:
+        display = True
+
     project_dir = Path(__file__).resolve().parent.parent
 
     # load denoised data
@@ -27,10 +35,14 @@ def main():
 
     labels = np.stack(labels)
 
-    viewer = napari.Viewer()
-    viewer.add_image(data, name="images")
-    viewer.add_labels(labels, name="cell labels")
-    napari.run()
+    if save:
+        np.save(Path(project_dir, "data", "neural_tube_data", "watershed_labels.npy"), labels)
+
+    if display:
+        viewer = napari.Viewer()
+        viewer.add_image(data, name="images")
+        viewer.add_labels(labels, name="cell labels")
+        napari.run()
 
 
 if __name__ == "__main__":
