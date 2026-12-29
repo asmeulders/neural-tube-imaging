@@ -2,6 +2,8 @@ from pathlib import Path
 import napari
 import numpy as np
 
+from skimage.io import imsave
+
 import sys
 sys.path.insert(0, "src")
 from utils.image_utils import get_imgs
@@ -29,8 +31,13 @@ def main():
     print("Images denoised")
 
     if save:
-        save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
-        np.save(save_path, predictions)
+        clean_dir = project_dir / "data" / "neural_tube_data" / "clean"
+        if not clean_dir.is_dir():
+            clean_dir.mkdir(parents=True)
+        for j, im in enumerate(predictions):
+            imsave(clean_dir / f"membrane_{j}.tif", im)
+        # save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
+        # np.save(save_path, predictions)
         print("Images saved")
 
     if display:
