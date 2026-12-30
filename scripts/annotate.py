@@ -4,9 +4,6 @@ import skimage as ski
 from pathlib import Path
 
 
-project_dir = Path(__file__).parent.parent
-
-
 def load_patch(patch_path):
     if patch_path.exists():
         patch = ski.io.imread(patch_path)
@@ -81,7 +78,11 @@ def annotate_patch(patch_path, patch_label_path, save_path=None):
         ski.io.imsave(save_path, label_layer.data, check_contrast=False)
 
 
-if __name__ == "__main__":
+
+
+project_dir = Path(__file__).parent.parent
+
+def main():
     mode = "train"
     sample = "membrane_5"  # CHANGE THIS
     annotate = True  # CHANGE THIS
@@ -103,3 +104,7 @@ if __name__ == "__main__":
     # For quality control:
     if not annotate:
         show_squares(im, squares)
+
+
+if __name__ == "__main__":
+    main()
