@@ -49,7 +49,7 @@ def get_time(path: Path) -> int:
 def main():
     project_dir = Path(__file__).parent.parent
     data_dir = project_dir / "data" / "neural_tube_data" / "clean"
-    patch_dir = project_dir / "data" / "neural_tube_data" / "test_patch/"
+    patch_dir = project_dir / "data" / "neural_tube_data" / "train_patch/"
     # choose = 2
     n = 3
     patch_size = 96
@@ -73,7 +73,7 @@ def main():
         for t, im_name in enumerate(paths):
             im_path = Path(data_dir, im_name)
             sample_name = im_name.name
-            for r in range(n):
+            for _ in range(n):
                 patch, idx_string = create_random_patch(
                     im_path, patches[t], patch_size=patch_size
                 )
