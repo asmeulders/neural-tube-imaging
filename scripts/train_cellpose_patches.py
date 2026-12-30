@@ -2,6 +2,7 @@ from cellpose import models, io, train
 import logging
 from pathlib import Path
 
+from torch.utils.checkpoint import checkpoint
 from re import sub
 
 logging.basicConfig(level=logging.INFO)
@@ -33,14 +34,18 @@ def main():
 
     model = models.CellposeModel(gpu=True, model_type="cyto3")
 
-    n = 800
+    # fix for running out of memory
+    for blk in model.net.encoder.blocks:
+        blk.forward = lambda x, f=blk.forward: checkpoint(f, x, use_reentrant=False)
+
+    n = 100
     Path.mkdir(project_dir / "models", exist_ok=True)
     model_path = train.train_seg(
         model.net,
         train_data=patches,
         train_labels=labels,
         n_epochs=n,
-        model_name=f"psr_{n}epochs_{len(labels)}patches",
+        model_name=f"neuraltube_{n}epochs_{len(labels)}patches",
     )
 
 if __name__ == "__main__":

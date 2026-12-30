@@ -1,5 +1,7 @@
 ### Custom Ignores
 
+# Models
+models/*
 
 # Data
 demo_images/

@@ -24,8 +24,6 @@ def run_cellpose_model(
 ):
     if (model_name is not None) and (model_name != "cyto3"):
         model_path = custom_model_dir / model_name
-        if not model_path.exists():
-            Path.mkdir(model_path)
         model = models.CellposeModel(
             gpu=useGPU,
             pretrained_model=model_path,
@@ -55,7 +53,7 @@ def get_time(path: Path) -> int:
 
 
 custom_model_dir = project_dir / "models"
-model_name = "neuraltube_800epochs_6patches"
+model_name = "neuraltube_100epochs_3patches"
 image_dir = project_dir / "data"/ "neural_tube_data" / "clean"
 
 
@@ -75,8 +73,8 @@ def main():
         masks = run_cellpose_model(
             im=im,
             useGPU=useGPU,
-            # model_name=model_name,
-            # custom_model_dir=custom_model_dir,
+            model_name=model_name,
+            custom_model_dir=custom_model_dir,
         )
 
         if view_napari:
