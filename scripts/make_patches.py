@@ -8,6 +8,7 @@ from tifffile import imread
 from re import split
 
 def generate_random_patch(image, labels, patch_size, no_overlap=True):
+    """Can add in something about only being in the right spot but that's extra"""
     while no_overlap:
         x = randint(0, image.shape[1] - patch_size)
         y = randint(0, image.shape[0] - patch_size)
@@ -63,6 +64,11 @@ def main():
 
     @viewer.bind_key("g")
     def generate(viewer):
+        # Delete all existing files
+        for p in patch_dir.iterdir():
+            print(f"Deleting file: {p.name}")
+            p.unlink()
+
         patches = np.zeros(images.shape, dtype=np.uint16)
         for t, im_name in enumerate(paths):
             im_path = Path(data_dir, im_name)
