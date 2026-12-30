@@ -53,7 +53,7 @@ def get_time(path: Path) -> int:
 
 
 custom_model_dir = project_dir / "models"
-model_name = "neuraltube_100epochs_3patches"
+model_name = "neuraltube_100epochs_1labeled"
 image_dir = project_dir / "data"/ "neural_tube_data" / "clean"
 
 
