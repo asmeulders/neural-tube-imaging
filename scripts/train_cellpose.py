@@ -38,7 +38,7 @@ def main():
     for blk in model.net.encoder.blocks:
         blk.forward = lambda x, f=blk.forward: checkpoint(f, x, use_reentrant=False)
 
-    n = 100
+    n = 800
     Path.mkdir(project_dir / "models", exist_ok=True)
     model_path = train.train_seg(
         model.net,

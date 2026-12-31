@@ -6,6 +6,7 @@ from pathlib import Path
 
 from re import split
 
+
 project_dir = Path(__file__).parent.parent
 
 
@@ -34,7 +35,6 @@ def run_cellpose_model(
     masks, flow, style = model.eval(
         im,
         diameter=None,
-        channels=[0, 0],
         cellprob_threshold=0.0,
         flow_threshold=0.4,
     )
@@ -51,13 +51,11 @@ def get_time(path: Path) -> int:
 
 # warnings.filterwarnings("ignore")
 
-
 custom_model_dir = project_dir / "models"
-model_name = "neuraltube_100epochs_2labeled"
+model_name = "neuraltube_800epochs_3labeled"
 image_dir = project_dir / "data"/ "neural_tube_data" / "clean"
 
 
-n = 0
 image_paths = list(im for im in image_dir.glob("*.tif") if im.is_file())
 image_paths = sorted(image_paths, key=get_time)
 
@@ -65,7 +63,6 @@ useGPU = True
 view_napari = True
 
 def main():
-    # model_path = custom_model_dir / model_name
     inference = []
     images = []
 
