@@ -12,24 +12,24 @@ project_dir = Path(__file__).parent.parent
 image_dir = project_dir / "data" / "neural_tube_data" / "clean"
 label_dir = project_dir / "data" / "neural_tube_data" /"train_label_full"
 model_path = project_dir / "models"
-patches = []
+images = []
 labels = []
-print("Loading patches and labels for training")
+print("Loading images and labels for training")
 
 
-def read_matching_images(patch_name, label_name):
-    image_path = image_dir / patch_name
+def read_matching_images(image_name, label_name):
+    image_path = image_dir / image_name
     label_path = label_dir / label_name
-    patch = io.imread(image_path)
+    image = io.imread(image_path)
     label = io.imread(label_path)
-    return patch, label
+    return image, label
 
 def main():
     for label_name in Path.glob(label_dir, "*_label*"):
-        patch_name = sub("_label", "", label_name.stem) + ".tif"
-        patch, label = read_matching_images(patch_name, label_name)
-        print(f"Reading {patch_name} matched to {label_name}")
-        patches.append(patch)
+        image_name = sub("_label", "", label_name.stem) + ".tif"
+        image, label = read_matching_images(image_name, label_name)
+        print(f"Reading {image_name} matched to {label_name}")
+        images.append(image)
         labels.append(label)
 
     model = models.CellposeModel(gpu=True, model_type="cyto3")
@@ -42,7 +42,7 @@ def main():
     Path.mkdir(project_dir / "models", exist_ok=True)
     model_path = train.train_seg(
         model.net,
-        train_data=patches,
+        train_data=images,
         train_labels=labels,
         n_epochs=n,
         model_name=f"neuraltube_{n}epochs_{len(labels)}labeled",

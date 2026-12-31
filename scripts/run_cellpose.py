@@ -9,13 +9,13 @@ from re import split
 project_dir = Path(__file__).parent.parent
 
 
-def napari_multiview(im, label):
+def napari_multiview(images, labels):
     """
     View an image and its label in napari.
     """
     viewer = napari.Viewer()
-    viewer.add_image(im)
-    viewer.add_labels(label)
+    viewer.add_image(images)
+    viewer.add_labels(labels)
     napari.run()
 
 
@@ -53,7 +53,7 @@ def get_time(path: Path) -> int:
 
 
 custom_model_dir = project_dir / "models"
-model_name = "neuraltube_100epochs_1labeled"
+model_name = "neuraltube_100epochs_2labeled"
 image_dir = project_dir / "data"/ "neural_tube_data" / "clean"
 
 
@@ -66,10 +66,13 @@ view_napari = True
 
 def main():
     # model_path = custom_model_dir / model_name
-    
+    inference = []
+    images = []
+
     for enum, image_path in enumerate(image_paths):
         print(f"Running {model_name} model on: {image_path}")
         im = io.imread(image_path)
+        images.append(im)
         masks = run_cellpose_model(
             im=im,
             useGPU=useGPU,
@@ -77,8 +80,12 @@ def main():
             custom_model_dir=custom_model_dir,
         )
 
-        if view_napari:
-            napari_multiview(im, masks)
+        inference.append(masks)
+
+    images = np.asarray(images)
+    inference = np.asarray(inference)
+    if view_napari:
+        napari_multiview(images, inference)
 
 if __name__ == "__main__":
     main()
