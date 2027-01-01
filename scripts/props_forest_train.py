@@ -82,53 +82,42 @@ def main():
     @viewer.bind_key("t")
     def train(viewer): # only does this for a single image
         # iterate over all in stack
-        size = 0
-        X = None
-        for j, p in enumerate(paint.data):
-            # maybe need to find what actually has data to determine shape
-            # append whatever i use to the X and y arrays
-            if p.any():
-                size += len(prop_list[j])
-                print(size)
-                if X is None:
-                    X = X_list[j]
-                else:
-                    print("concat")
-                    X = np.concatenate((X, X_list[j]), axis=0)
+        X = np.concatenate(X_list) # no need for the first for loop
+        y = np.zeros(len(X), dtype=int)
 
-        assert X is not None, "X cannot be None"
-
-        # any with paint data add to training data
-        y = np.zeros(size, dtype=int)
         start = 0
-        for i, props in enumerate(prop_list):
-            if paint.data[i].any():
-                for j, p in enumerate(props):
-                    v = paint.data[i][tuple(p.coords.T)]
-                    if v.any():
-                        y[start + j] = np.bincount(v[v > 0]).argmax()
-                start += len(props)
+        for frame, props in zip(paint.data, prop_list): # zip vs enumerate and indexing
+            for j, p in enumerate(props):
+                v = frame[tuple(p.coords.T)]
+                if v.any():
+                    y[start + j] = np.bincount(v[v > 0]).argmax()
+            start += len(props)
 
-        print(X.shape)
+        if not y.any(): # change the check to here
+            print("paint at least one cell first")
+            return
+
         clf.fit(X[y > 0], y[y > 0])
+        preds = clf.predict(X)
 
         lut = np.zeros((otsu.shape[0], otsu.max() + 1), dtype=np.uint8) # make a 2d lookup table
-        preds = clf.predict(X)
         start = 0
         for j, props in enumerate(prop_list):
             lut[j][[p.label for p in props]] = preds[start:start+len(props)]
-        # lut[[p.label for p in props]] = clf.predict(X) # will overwrite bc not unique labels in this case -> flatten and update labels? maybe just adjust for lookup table? 2d lookup table is answer
+            start += len(props) # missing this before
+
+        labels = np.stack([lut[j][o] for j, o in enumerate(otsu)]) # takes it out of the if statement twice and just one line
         if "prediction" in viewer.layers:
-            viewer.layers["prediction"].data = lut[otsu]
+            viewer.layers["prediction"].data = labels
         else:
-            viewer.add_labels(lut[otsu], name="prediction", opacity=0.5)
+            viewer.add_labels(labels, name="prediction", opacity=0.5)
 
     napari.run()
 
     # get data then iterate and save any that have anything drawn on it
-    # for j, p in enumerate(paint.data):
-    #     if p.any():
-    #         imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
+    for j, p in enumerate(paint.data):
+        if p.any():
+            imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
 
 
 if __name__ == "__main__":
