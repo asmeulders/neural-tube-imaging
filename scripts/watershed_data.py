@@ -36,7 +36,7 @@ def main():
     labels = np.stack(labels)
 
     if save:
-        np.save(Path(project_dir, "data", "neural_tube_data", "watershed_labels.npy"), labels)
+        skimage.io.imsave(Path(project_dir, "data", "neural_tube_data", "watershed_labels.tif"), labels)
 
     if display:
         viewer = napari.Viewer()

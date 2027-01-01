@@ -7,7 +7,7 @@ from pathlib import Path
 from re import split
 
 
-project_dir = Path(__file__).parent.parent
+project_dir = Path(__file__).parent.parent.parent
 
 
 def napari_multiview(images, labels):

@@ -5,71 +5,117 @@ from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from skimage.exposure import rescale_intensity
 from sklearn.ensemble import RandomForestClassifier
+import joblib
+
+from tifffile import imread, imwrite
+from re import split
 
 import sys
 sys.path.insert(0, "src")
 from classical import watershed
 
+
+project_dir = Path(__file__).resolve().parent.parent
+
+def cell_features(cells):
+    props = regionprops(cells)
+    rc = np.array([p.centroid for p in props])
+    theta = np.array([p.orientation for p in props])
+
+    # distance from a line fit through the cell centroids
+    m, b = np.polyfit(rc[:, 1], rc[:, 0], 1)
+    dist = np.abs(rc[:, 0] - (m * rc[:, 1] + b)) / np.sqrt(1 + m**2)
+
+    own = np.column_stack([
+        np.log([p.area for p in props]),
+        np.cos(2 * theta),
+        np.sin(2 * theta),
+        [p.eccentricity for p in props],
+    ])
+    # average over each cell and its 8 nearest neighbors
+    _, idx = cKDTree(rc).query(rc, k=min(9, len(props)))
+    return props, np.column_stack([own, own[idx].mean(axis=1), dist])
+
+def get_time(path: Path) -> int:
+    num_str = split("_", path.stem)[-1]
+    if not num_str.isdigit():
+        raise TypeError(f"Wrong key type, expected digit: {num_str}")
+    return int(num_str)
+
 def main():
-    # image = one 2D slice, out = its watershed labels
-    project_dir = Path(__file__).resolve().parent.parent
-    data_dir = project_dir / "data" / "neural_tube_data_raw" / "membrane"
-    save_path = project_dir / "data" / "neural_tube_data" / "denoised.npy"
+    data_dir = project_dir / "data" / "neural_tube_data" / "clean"
+    image_paths = sorted(list(data_dir.glob("*.tif")), key=get_time)
+    images = np.asarray(list(imread(im) for im in image_paths))
 
-    data = np.load(save_path)
-    image = data[29]
+    lo, hi = np.percentile(images, (1, 99.5))
+    images  = rescale_intensity(images, in_range=(lo, hi)) # may need to split up for long videos
 
-    lo, hi = np.percentile(image, (1, 99.5))
-    image  = rescale_intensity(image, in_range=(lo, hi)) # may need to split up for long videos
+    otsu = []
+    for im in images:
+        labels = watershed(im, h=0.05, max_size=20, otsu_threshold=1)
+        otsu.append(labels)
+    otsu = np.asarray(otsu)
 
-    out = watershed(image, h=0.05, max_size=20, otsu_threshold=1)
+    prop_list = []; X_list = []
+    for label in otsu:
+        props, X = cell_features(label)
+        prop_list.append(props)
+        X_list.append(X)
 
-    def cell_features(cells):
-        props = regionprops(cells)
-        rc = np.array([p.centroid for p in props])
-        theta = np.array([p.orientation for p in props])
-
-        # distance from a line fit through the cell centroids
-        m, b = np.polyfit(rc[:, 1], rc[:, 0], 1)
-        dist = np.abs(rc[:, 0] - (m * rc[:, 1] + b)) / np.sqrt(1 + m**2)
-
-        own = np.column_stack([
-            np.log([p.area for p in props]),
-            np.cos(2 * theta),
-            np.sin(2 * theta),
-            [p.eccentricity for p in props],
-        ])
-        # average over each cell and its 8 nearest neighbors
-        _, idx = cKDTree(rc).query(rc, k=min(9, len(props)))
-        return props, np.column_stack([own, own[idx].mean(axis=1), dist])
-
-    props, X = cell_features(out)
     clf = RandomForestClassifier(n_estimators=300, min_samples_leaf=2,
                                 random_state=0)
+    
+    paint_dir = project_dir / "data" / "cell_paints"
+    paint_labels = np.zeros(otsu.shape, dtype=np.uint8)
+    for p in paint_dir.iterdir():
+        idx = get_time(p)
+        labels = imread(p)
+        paint_labels[idx] = labels
 
     viewer = napari.Viewer()
-    viewer.add_image(image)
-    viewer.add_labels(out, name="cells", opacity=0.2)
-    paint = viewer.add_labels(np.zeros(out.shape, dtype=np.uint8), name="paint")
+    viewer.add_image(images)
+    viewer.add_labels(otsu, name="cells", opacity=0.2)
+    paint = viewer.add_labels(paint_labels, name="paint")
 
     @viewer.bind_key("t")
-    def train(viewer):
-        y = np.zeros(len(props), dtype=int)
+    def train(viewer): # only does this for a single image
+        # iterate over all in stack
+        size = 0
+        X = None
+        for j, p in enumerate(paint.data):
+            # maybe need to find what actually has data to determine shape
+            # append whatever i use to the X and y arrays
+            if p.any():
+                size += len(prop_list[j])
+                if X is None:
+                    X = X_list[j]
+                else:
+                    np.vstack((X, X_list[j]))
+
+        assert X is not None, "X cannot be None"
+
+        # any with paint data add to training data
+        y = np.zeros(size, dtype=int)
         for j, p in enumerate(props):
             v = paint.data[tuple(p.coords.T)]
             if v.any():
                 y[j] = np.bincount(v[v > 0]).argmax()
         clf.fit(X[y > 0], y[y > 0])
 
-        lut = np.zeros(out.max() + 1, dtype=np.uint8)
+        lut = np.zeros(otsu.max() + 1, dtype=np.uint8)
         lut[[p.label for p in props]] = clf.predict(X)
         if "prediction" in viewer.layers:
-            viewer.layers["prediction"].data = lut[out]
+            viewer.layers["prediction"].data = lut[otsu]
         else:
-            viewer.add_labels(lut[out], name="prediction", opacity=0.5)
+            viewer.add_labels(lut[otsu], name="prediction", opacity=0.5)
 
     napari.run()
-    np.save("cell_paint.npy", paint.data)
+
+    # get data then iterate and save any that have anything drawn on it
+    # for j, p in enumerate(paint.data):
+    #     if p.any():
+    #         imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
+
 
 if __name__ == "__main__":
     main()

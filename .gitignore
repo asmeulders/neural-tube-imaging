@@ -10,7 +10,7 @@ neural_tube_data/
 outputs/
 ultrack_run/*
 scribbles/*
-cell_paints/*
+data/*
 
 ### DEFAULT IGNORES
 

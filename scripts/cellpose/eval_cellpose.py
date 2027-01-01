@@ -28,7 +28,7 @@ def get_testing_data(data_dir, label_dir):
     labels = np.squeeze(np.asarray(labels))
     return images, labels
 
-project_dir = Path(__file__).parent.parent
+project_dir = Path(__file__).parent.parent.parent
 
 custom_model_dir = project_dir / "models"
 model_name = "neuraltube_800epochs_3labeled"
