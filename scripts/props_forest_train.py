@@ -50,11 +50,13 @@ def main():
     lo, hi = np.percentile(images, (1, 99.5))
     images  = rescale_intensity(images, in_range=(lo, hi)) # may need to split up for long videos
 
-    otsu = []
-    for im in images:
-        labels = watershed(im, h=0.05, max_size=20, otsu_threshold=1)
-        otsu.append(labels)
-    otsu = np.asarray(otsu)
+    # otsu = []
+    # for im in images:
+    #     labels = watershed(im, h=0.05, max_size=20, otsu_threshold=1)
+    #     otsu.append(labels)
+    # otsu = np.asarray(otsu)
+    # if load:
+    otsu = imread(project_dir / "data" / "neural_tube_data" / "watershed_labels.tif")
 
     prop_list = []; X_list = []
     for label in otsu:
@@ -87,23 +89,35 @@ def main():
             # append whatever i use to the X and y arrays
             if p.any():
                 size += len(prop_list[j])
+                print(size)
                 if X is None:
                     X = X_list[j]
                 else:
-                    np.vstack((X, X_list[j]))
+                    print("concat")
+                    X = np.concatenate((X, X_list[j]), axis=0)
 
         assert X is not None, "X cannot be None"
 
         # any with paint data add to training data
         y = np.zeros(size, dtype=int)
-        for j, p in enumerate(props):
-            v = paint.data[tuple(p.coords.T)]
-            if v.any():
-                y[j] = np.bincount(v[v > 0]).argmax()
+        start = 0
+        for i, props in enumerate(prop_list):
+            if paint.data[i].any():
+                for j, p in enumerate(props):
+                    v = paint.data[i][tuple(p.coords.T)]
+                    if v.any():
+                        y[start + j] = np.bincount(v[v > 0]).argmax()
+                start += len(props)
+
+        print(X.shape)
         clf.fit(X[y > 0], y[y > 0])
 
-        lut = np.zeros(otsu.max() + 1, dtype=np.uint8)
-        lut[[p.label for p in props]] = clf.predict(X)
+        lut = np.zeros((otsu.shape[0], otsu.max() + 1), dtype=np.uint8) # make a 2d lookup table
+        preds = clf.predict(X)
+        start = 0
+        for j, props in enumerate(prop_list):
+            lut[j][[p.label for p in props]] = preds[start:start+len(props)]
+        # lut[[p.label for p in props]] = clf.predict(X) # will overwrite bc not unique labels in this case -> flatten and update labels? maybe just adjust for lookup table? 2d lookup table is answer
         if "prediction" in viewer.layers:
             viewer.layers["prediction"].data = lut[otsu]
         else:
