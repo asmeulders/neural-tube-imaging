@@ -1,4 +1,3 @@
-import cellpose
 from pathlib import Path
 import napari
 import numpy as np

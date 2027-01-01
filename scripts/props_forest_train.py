@@ -5,10 +5,10 @@ from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from skimage.exposure import rescale_intensity
 from sklearn.ensemble import RandomForestClassifier
-import joblib
 
 from tifffile import imread, imwrite
 from re import split
+from joblib import dump
 
 import sys
 sys.path.insert(0, "src")
@@ -112,15 +112,18 @@ def main():
         else:
             viewer.add_labels(labels, name="prediction", opacity=0.5)
 
+        # get data then iterate and save any that have anything drawn on it
+        for j, p in enumerate(paint.data):
+            if p.any():
+                imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
+            else:
+                paint_path = paint_dir / f"rf_label_{j}.tif"
+                paint_path.unlink(missing_ok=True)       
+
     napari.run()
 
-    # get data then iterate and save any that have anything drawn on it
-    for j, p in enumerate(paint.data):
-        if p.any():
-            imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
-
     # save model object to disk
-    joblib.dump(clf, project_dir / "models" / "rf_neuraltube.joblib", compress=3)
+    dump(clf, project_dir / "models" / "rf_neuraltube.joblib", compress=3)
 
 
 if __name__ == "__main__":

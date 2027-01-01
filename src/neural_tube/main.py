@@ -13,13 +13,13 @@ from ultrack.utils.array import array_apply
 from napari.utils.notebook_display import nbscreenshot
 from stardist.plot import render_label
 
-from CellposeModel import CellposeModel
-import classical
+from src.neural_tube.CellposeModel import CellposeModel
+import src.neural_tube.classical as classical
 from cellpose import plot
 
-from Ultrack import Ultrack
-from Noise2Void import Noise2Void
-from preprocessing import denoise, evaluate_psnr
+from src.neural_tube.Ultrack import Ultrack
+from src.neural_tube.Noise2Void import Noise2Void
+from src.neural_tube.preprocessing import denoise, evaluate_psnr
 from utils.image_utils import get_imgs
 
 

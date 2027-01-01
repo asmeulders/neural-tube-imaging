@@ -1,6 +1,6 @@
 import numpy as np
 import cv2
-from Noise2Void import Noise2Void
+from src.neural_tube.Noise2Void import Noise2Void
 import skimage
 import napari
 

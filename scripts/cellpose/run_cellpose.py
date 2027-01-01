@@ -1,7 +1,6 @@
 from cellpose import models, io
 import numpy as np
 import napari
-import warnings
 from pathlib import Path
 
 from re import split

@@ -4,10 +4,10 @@ import numpy as np
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from sklearn.ensemble import RandomForestClassifier
-import joblib
 
 from tifffile import imread, imwrite
 from re import split
+from joblib import load
 
 import sys
 
@@ -71,9 +71,9 @@ def main():
         y_train.append(y[y > 0])
         print(f"slice {i}: {(y == 1).sum()} center, {(y == 2).sum()} outer")
 
-    clf = joblib.load(project_dir / "models" / "rf_neuraltube.joblib")
+    clf = load(project_dir / "models" / "rf_neuraltube.joblib")
     assert isinstance(clf, RandomForestClassifier), "Must load a Random Forest"
-    
+
     cells_all, preds = [], []
     for i, ws_slice in enumerate(ws):
         props, X = cell_features(ws_slice)
