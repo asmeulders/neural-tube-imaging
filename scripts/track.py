@@ -1,22 +1,20 @@
 from pathlib import Path
 import numpy as np
 import napari
-import pandas as pd
 import tifffile
 import json
+import sys
 
 from skimage.exposure import rescale_intensity
 from ultrack.utils import labels_to_contours
 
-import sys
-sys.path.insert(0, "src")
-from CellposeModel import CellposeModel
-from Ultrack import Ultrack
-from classical import watershed
+from neural_tube.CellposeModel import CellposeModel
+from neural_tube.Ultrack import Ultrack
+from neural_tube.classical import watershed
+from utils.image_utils import get_imgs
 
 project_dir = Path(__file__).resolve().parent.parent
-data_dir = project_dir / "data" / "neural_tube_data"
-save_path = data_dir / "denoised.npy"
+data_dir = project_dir / "data" / "neural_tube_data" / "clean"
 
 def segment(data, ws, cp):
     segmentations = []
@@ -60,7 +58,7 @@ def main():
     if "-d" in args:
         display = True
 
-    data = np.load(save_path)
+    data = get_imgs(data_dir, ".tif")
 
     labels = segment(data, ws, cp)
 

@@ -40,7 +40,7 @@ def main():
 
     n = 800
     Path.mkdir(project_dir / "models", exist_ok=True)
-    model_path = train.train_seg(
+    train.train_seg(
         model.net,
         train_data=images,
         train_labels=labels,

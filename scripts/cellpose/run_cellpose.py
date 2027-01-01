@@ -3,8 +3,7 @@ import numpy as np
 import napari
 from pathlib import Path
 
-from re import split
-
+from utils.image_utils import get_imgs
 
 project_dir = Path(__file__).parent.parent.parent
 
@@ -41,34 +40,21 @@ def run_cellpose_model(
     return masks
 
 
-def get_time(path: Path) -> int:
-    num_str = split("_", path.stem)[-1]
-    if not num_str.isdigit():
-        raise TypeError(f"Wrong key type, expected digit: {num_str}")
-    return int(num_str)
-
-
 # warnings.filterwarnings("ignore")
 
 custom_model_dir = project_dir / "models"
 model_name = "neuraltube_800epochs_3labeled"
 image_dir = project_dir / "data"/ "neural_tube_data" / "clean"
 
-
-image_paths = list(im for im in image_dir.glob("*.tif") if im.is_file())
-image_paths = sorted(image_paths, key=get_time)
-
 useGPU = True
 view_napari = True
 
 def main():
     inference = []
-    images = []
+    images = get_imgs(image_dir, ".tif")
 
-    for enum, image_path in enumerate(image_paths):
-        print(f"Running {model_name} model on: {image_path}")
-        im = io.imread(image_path)
-        images.append(im)
+    for i, im in enumerate(images):
+        print(f"Running {model_name} model on frame {i}")
         masks = run_cellpose_model(
             im=im,
             useGPU=useGPU,
@@ -78,7 +64,6 @@ def main():
 
         inference.append(masks)
 
-    images = np.asarray(images)
     inference = np.asarray(inference)
     if view_napari:
         napari_multiview(images, inference)

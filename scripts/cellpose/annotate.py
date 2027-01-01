@@ -9,12 +9,6 @@ from skimage.io import imread
 
 project_dir = Path(__file__).parent.parent
 
-def load_(patch_path):
-    if patch_path.exists():
-        patch = ski.io.imread(patch_path)
-        return patch
-    else:
-        return None
     
 def annotate(im_path, label_path, save_path=None):
     image = imread(im_path)

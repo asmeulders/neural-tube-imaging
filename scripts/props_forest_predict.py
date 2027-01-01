@@ -1,25 +1,16 @@
 from pathlib import Path
 import napari
 import numpy as np
+
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from sklearn.ensemble import RandomForestClassifier
 
 from tifffile import imread, imwrite
-from re import split
 from joblib import load
 
-import sys
-
-sys.path.insert(0, "src")
-from classical import watershed
-
-
-def get_time(path: Path) -> int:
-    num_str = split("_", path.stem)[-1]
-    if not num_str.isdigit():
-        raise TypeError(f"Wrong key type, expected digit: {num_str}")
-    return int(num_str)
+from neural_tube.classical import watershed
+from utils.image_utils import get_imgs
 
 
 def cell_features(cells):
@@ -54,8 +45,8 @@ def cell_labels(props, paint):
 def main():
     project_dir = Path(__file__).resolve().parent.parent
     data_dir = project_dir / "data" / "neural_tube_data" / "clean"
-    data = imread(sorted(data_dir.iterdir(), key=get_time)) # need to sort this
-    ws = imread(project_dir / "data" / "neural_tube_data" / "watershed_labels.tif") # if load
+    data = get_imgs(data_dir, ".tif") # need to sort this
+    ws = get_imgs(project_dir / "data" / "neural_tube_data", ".tif") # if load
 
     paint_paths = list((project_dir / "data" / "cell_paints").glob("rf_label_*.tif"))
     if not paint_paths:

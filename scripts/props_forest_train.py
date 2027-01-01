@@ -1,19 +1,17 @@
 from pathlib import Path
 import napari
 import numpy as np
+
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from skimage.exposure import rescale_intensity
 from sklearn.ensemble import RandomForestClassifier
-
 from tifffile import imread, imwrite
 from re import split
 from joblib import dump
 
-import sys
-sys.path.insert(0, "src")
-from classical import watershed
-
+from neural_tube.classical import watershed
+from utils.image_utils import get_imgs, get_time
 
 project_dir = Path(__file__).resolve().parent.parent
 
@@ -36,16 +34,10 @@ def cell_features(cells):
     _, idx = cKDTree(rc).query(rc, k=min(9, len(props)))
     return props, np.column_stack([own, own[idx].mean(axis=1), dist])
 
-def get_time(path: Path) -> int:
-    num_str = split("_", path.stem)[-1]
-    if not num_str.isdigit():
-        raise TypeError(f"Wrong key type, expected digit: {num_str}")
-    return int(num_str)
 
 def main():
     data_dir = project_dir / "data" / "neural_tube_data" / "clean"
-    image_paths = sorted(list(data_dir.glob("*.tif")), key=get_time)
-    images = np.asarray(list(imread(im) for im in image_paths))
+    images = get_imgs(data_dir, ".tif")
 
     lo, hi = np.percentile(images, (1, 99.5))
     images  = rescale_intensity(images, in_range=(lo, hi)) # may need to split up for long videos

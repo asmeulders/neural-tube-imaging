@@ -1,14 +1,13 @@
 from pathlib import Path
 import numpy as np
 import napari
-
 import sys
-sys.path.insert(0, "src")
-from CellposeModel import CellposeModel
+
+from neural_tube.CellposeModel import CellposeModel
+from utils.image_utils import get_imgs
 
 project_dir = Path(__file__).resolve().parent.parent
-data_dir = project_dir / "data" / "neural_tube_data"
-data_path = data_dir / "denoised.npy"
+data_dir = project_dir / "data" / "neural_tube_data" / "clean"
 
 def main():
     args = sys.argv[1:]
@@ -20,7 +19,7 @@ def main():
         display = True
 
     # load denoised data
-    data = np.load(data_path)
+    data = get_imgs(data_dir, ".tif")
 
     # track cells
     cpsam = CellposeModel()

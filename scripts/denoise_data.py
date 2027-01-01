@@ -1,13 +1,12 @@
 from pathlib import Path
 import napari
 import numpy as np
+import sys
 
 from skimage.io import imsave
 
-import sys
-sys.path.insert(0, "src")
 from utils.image_utils import get_imgs
-from Noise2Void import Noise2Void
+from neural_tube.Noise2Void import Noise2Void
 
 def main():
     args = sys.argv[1:]
