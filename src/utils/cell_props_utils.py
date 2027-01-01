@@ -40,6 +40,7 @@ def cell_labels(props, paint):
 
 
 def rf_make_predictions(clf, watershed_data):
+    """takes in watershed data and makes a prediction on inner or outer"""
     preds = []
     for ws_slice in watershed_data:
         props, X = cell_features(ws_slice)

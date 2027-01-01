@@ -2,12 +2,9 @@ from pathlib import Path
 import napari
 import numpy as np
 
-from scipy.spatial import cKDTree
-from skimage.measure import regionprops
 from skimage.exposure import rescale_intensity
 from sklearn.ensemble import RandomForestClassifier
 from tifffile import imread, imwrite
-from re import split
 from joblib import dump
 
 from neural_tube.classical import watershed
@@ -71,13 +68,6 @@ def main():
         clf.fit(X[y > 0], y[y > 0])
         preds = rf_make_predictions(clf, otsu)
 
-        # lut = np.zeros((otsu.shape[0], otsu.max() + 1), dtype=np.uint8) # make a 2d lookup table
-        # start = 0
-        # for j, props in enumerate(prop_list):
-        #     lut[j][[p.label for p in props]] = preds[start:start+len(props)]
-        #     start += len(props) # missing this before
-
-        # labels = np.stack([lut[j][o] for j, o in enumerate(otsu)]) # takes it out of the if statement twice and just one line
         if "prediction" in viewer.layers:
             viewer.layers["prediction"].data = preds
         else:
