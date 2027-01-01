@@ -6,6 +6,8 @@ from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from sklearn.ensemble import RandomForestClassifier
 
+from tifffile import imread, imwrite
+
 import sys
 
 sys.path.insert(0, "src")
@@ -42,39 +44,40 @@ def cell_labels(props, paint):
 
 
 def main():
-    project = Path(__file__).resolve().parent.parent
-    data_path = project / "data" / "neural_tube_data" / "denoised.npy"
-    data = np.load(data_path)
+    project_dir = Path(__file__).resolve().parent.parent
+    data_dir = project_dir / "data" / "neural_tube_data" / "clean"
+    data = imread(list(data_dir.iterdir())) # need to sort this
+    ws = imread(project_dir / "data" / "neural_tube_data" / "watershed_labels.tif") # if load
 
-    paint_paths = sorted((project / "cell_paints").glob("cell_paint_*.npy"))
+    paint_paths = list((project_dir / "data" / "cell_paints").glob("rf_label_*.tif"))
     if not paint_paths:
-        raise SystemExit("No cell_paint_<slice>.npy files found")
+        raise SystemExit("No rf_label_<slice>.tif files found")
 
     X_train, y_train = [], []
-    for path in paint_paths:
-        i = int(path.stem.split("_")[-1]) - 1
-        props, X = cell_features(watershed(data[i]))
-        y = cell_labels(props, np.load(path))
+    for ws_slice, path in zip(ws, paint_paths):
+        i = int(path.stem.split("_")[-1])
+        # props, X = cell_features(watershed(data[i])) if not load
+        props, X = cell_features(ws_slice)
+        y = cell_labels(props, imread(path))
         X_train.append(X[y > 0])
         y_train.append(y[y > 0])
         print(f"slice {i}: {(y == 1).sum()} center, {(y == 2).sum()} outer")
 
     clf = RandomForestClassifier(n_estimators=300, min_samples_leaf=2,
-                                 random_state=0, n_jobs=-1)
-    clf.fit(np.concatenate(X_train), np.concatenate(y_train))
+                                 random_state=0)
+    clf.fit(np.concatenate(X_train), np.concatenate(y_train)) # make sure training is correct
 
     cells_all, preds = [], []
-    for i, image in enumerate(data):
-        cells = watershed(image)
-        props, X = cell_features(cells)
-        lut = np.zeros(cells.max() + 1, dtype=np.uint8)
+    for i, ws_slice in enumerate(ws):
+        props, X = cell_features(ws_slice)
+        lut = np.zeros(ws_slice.max() + 1, dtype=np.uint8)
         lut[[p.label for p in props]] = clf.predict(X)
-        cells_all.append(cells)
-        preds.append(lut[cells])
+        cells_all.append(ws_slice)
+        preds.append(lut[ws_slice])
         print(f"predicted slice {i + 1}/{len(data)}")
-    preds = np.stack(preds)
 
-    np.save(data_path.parent / "cell_predictions.npy", preds)
+    preds = np.stack(preds)
+    imwrite(data_dir.parent / "neural_tube_predictions.tif", preds)
 
     viewer = napari.Viewer()
     viewer.add_image(data, name="images")
