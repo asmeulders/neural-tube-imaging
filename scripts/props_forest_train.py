@@ -12,28 +12,9 @@ from joblib import dump
 
 from neural_tube.classical import watershed
 from utils.image_utils import get_imgs, get_time
+from utils.cell_props_utils import cell_features, cell_labels, rf_make_predictions
 
 project_dir = Path(__file__).resolve().parent.parent
-
-def cell_features(cells):
-    props = regionprops(cells)
-    rc = np.array([p.centroid for p in props])
-    theta = np.array([p.orientation for p in props])
-
-    # distance from a line fit through the cell centroids
-    m, b = np.polyfit(rc[:, 1], rc[:, 0], 1)
-    dist = np.abs(rc[:, 0] - (m * rc[:, 1] + b)) / np.sqrt(1 + m**2)
-
-    own = np.column_stack([
-        np.log([p.area for p in props]),
-        np.cos(2 * theta),
-        np.sin(2 * theta),
-        [p.eccentricity for p in props],
-    ])
-    # average over each cell and its 8 nearest neighbors
-    _, idx = cKDTree(rc).query(rc, k=min(9, len(props)))
-    return props, np.column_stack([own, own[idx].mean(axis=1), dist])
-
 
 def main():
     data_dir = project_dir / "data" / "neural_tube_data" / "clean"
@@ -75,34 +56,32 @@ def main():
     def train(viewer): # only does this for a single image
         # iterate over all in stack
         X = np.concatenate(X_list) # no need for the first for loop
-        y = np.zeros(len(X), dtype=int)
+        y = []
 
-        start = 0
         for frame, props in zip(paint.data, prop_list): # zip vs enumerate and indexing
-            for j, p in enumerate(props):
-                v = frame[tuple(p.coords.T)]
-                if v.any():
-                    y[start + j] = np.bincount(v[v > 0]).argmax()
-            start += len(props)
+            y_frame = cell_labels(props, frame)
+            y.append(y_frame)
 
+        y = np.concatenate(y)
+        
         if not y.any(): # change the check to here
             print("paint at least one cell first")
             return
 
         clf.fit(X[y > 0], y[y > 0])
-        preds = clf.predict(X)
+        preds = rf_make_predictions(clf, otsu)
 
-        lut = np.zeros((otsu.shape[0], otsu.max() + 1), dtype=np.uint8) # make a 2d lookup table
-        start = 0
-        for j, props in enumerate(prop_list):
-            lut[j][[p.label for p in props]] = preds[start:start+len(props)]
-            start += len(props) # missing this before
+        # lut = np.zeros((otsu.shape[0], otsu.max() + 1), dtype=np.uint8) # make a 2d lookup table
+        # start = 0
+        # for j, props in enumerate(prop_list):
+        #     lut[j][[p.label for p in props]] = preds[start:start+len(props)]
+        #     start += len(props) # missing this before
 
-        labels = np.stack([lut[j][o] for j, o in enumerate(otsu)]) # takes it out of the if statement twice and just one line
+        # labels = np.stack([lut[j][o] for j, o in enumerate(otsu)]) # takes it out of the if statement twice and just one line
         if "prediction" in viewer.layers:
-            viewer.layers["prediction"].data = labels
+            viewer.layers["prediction"].data = preds
         else:
-            viewer.add_labels(labels, name="prediction", opacity=0.5)
+            viewer.add_labels(preds, name="prediction", opacity=0.5)
 
         # get data then iterate and save any that have anything drawn on it
         for j, p in enumerate(paint.data):
