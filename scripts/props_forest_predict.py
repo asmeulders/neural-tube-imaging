@@ -1,17 +1,25 @@
 from pathlib import Path
-
 import napari
 import numpy as np
 from scipy.spatial import cKDTree
 from skimage.measure import regionprops
 from sklearn.ensemble import RandomForestClassifier
+import joblib
 
 from tifffile import imread, imwrite
+from re import split
 
 import sys
 
 sys.path.insert(0, "src")
 from classical import watershed
+
+
+def get_time(path: Path) -> int:
+    num_str = split("_", path.stem)[-1]
+    if not num_str.isdigit():
+        raise TypeError(f"Wrong key type, expected digit: {num_str}")
+    return int(num_str)
 
 
 def cell_features(cells):
@@ -46,7 +54,7 @@ def cell_labels(props, paint):
 def main():
     project_dir = Path(__file__).resolve().parent.parent
     data_dir = project_dir / "data" / "neural_tube_data" / "clean"
-    data = imread(list(data_dir.iterdir())) # need to sort this
+    data = imread(sorted(data_dir.iterdir(), key=get_time)) # need to sort this
     ws = imread(project_dir / "data" / "neural_tube_data" / "watershed_labels.tif") # if load
 
     paint_paths = list((project_dir / "data" / "cell_paints").glob("rf_label_*.tif"))
@@ -63,10 +71,9 @@ def main():
         y_train.append(y[y > 0])
         print(f"slice {i}: {(y == 1).sum()} center, {(y == 2).sum()} outer")
 
-    clf = RandomForestClassifier(n_estimators=300, min_samples_leaf=2,
-                                 random_state=0)
-    clf.fit(np.concatenate(X_train), np.concatenate(y_train)) # make sure training is correct
-
+    clf = joblib.load(project_dir / "models" / "rf_neuraltube.joblib")
+    assert isinstance(clf, RandomForestClassifier), "Must load a Random Forest"
+    
     cells_all, preds = [], []
     for i, ws_slice in enumerate(ws):
         props, X = cell_features(ws_slice)

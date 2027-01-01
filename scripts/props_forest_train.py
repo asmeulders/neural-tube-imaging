@@ -119,6 +119,9 @@ def main():
         if p.any():
             imwrite(project_dir / "data" / "cell_paints" / f"rf_label_{j}.tif", p)
 
+    # save model object to disk
+    joblib.dump(clf, project_dir / "models" / "rf_neuraltube.joblib", compress=3)
+
 
 if __name__ == "__main__":
     main()
